@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CHÛTE DÏE TRADING ACADEMY</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #071426;
+      color: white;
+    }
+    header {
+      background: #10243e;
+      padding: 22px;
+      text-align: center;
+      border-bottom: 2px solid #d6aa42;
+    }
+    h1 { color: #e7bd58; }
+    main {
+      max-width: 500px;
+      margin: 30px auto;
+      padding: 20px;
+    }
+    .box {
+      background: #10243e;
+      padding: 22px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+    }
+    input, button {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 13px;
+      margin: 8px 0;
+      border-radius: 7px;
+      border: none;
+      font-size: 16px;
+    }
+    button {
+      background: #d6aa42;
+      color: #071426;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .secondary {
+      background: #294563;
+      color: white;
+    }
+    .hidden { display: none; }
+    #message { color: #f5cc67; }
+    footer {
+      text-align: center;
+      padding: 20px;
+      color: #aaa;
+    }
+  </style>
+</head>
+
+<body>
+<header>
+  <h1>CHÛTE DÏE</h1>
+  <p>TRADING ACADEMY</p>
+  <p>Apprends. Analyse. Progresse.</p>
+</header>
+
+<main>
+  <section id="auth">
+    <div class="box">
+      <h2>Créer un compte étudiant</h2>
+      <input id="name" type="text" placeholder="Nom complet">
+      <input id="email" type="email" placeholder="Adresse e-mail">
+      <input id="password" type="password" placeholder="Mot de passe">
+      <button id="registerBtn">Créer mon compte</button>
+    </div>
+
+    <div class="box">
+      <h2>Déjà inscrit ?</h2>
+      <input id="loginEmail" type="email" placeholder="Adresse e-mail">
+      <input id="loginPassword" type="password" placeholder="Mot de passe">
+      <button id="loginBtn">Se connecter</button>
+    </div>
+  </section>
+
+  <section id="dashboard" class="hidden">
+    <div class="box">
+      <h2>Bienvenue dans ton espace étudiant</h2>
+      <p id="studentName"></p>
+      <p>Ta formation en trading commence ici.</p>
+      <h3>Les cinq tomes de formation</h3>
+      <ol>
+        <li>Les bases du trading</li>
+        <li>Apprendre à analyser le marché</li>
+        <li>Les stratégies de trading</li>
+        <li>Gestion du risque et du capital</li>
+        <li>Devenir un trader autonome</li>
+      </ol>
+      <p>Les cours et examens seront activés progressivement.</p>
+      <button id="logoutBtn" class="secondary">Se déconnecter</button>
+    </div>
+  </section>
+
+  <p id="message"></p>
+</main>
+
+<footer>
+  © CHÛTE DÏE TRADING ACADEMY
+</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<script>
+  const firebaseConfig = {
+    apiKey: "AIzaSyDxjz4GeaTEZ9iJzA7Ju4wiliTfY6QfbiI",
+    authDomain: "chute-ad773.firebaseapp.com",
+    projectId: "chute-ad773",
+    storageBucket: "chute-ad773.firebasestorage.app",
+    messagingSenderId: "831390312185",
+    appId: "1:831390312185:web:93f9345478b303da59a428"
+  };
+
+  firebase.initializeApp(firebaseConfig);
+
+  const auth = firebase.auth();
+  const db = firebase.firestore();
+
+  const message = document.getElementById("message");
+
+  function showMessage(text) {
+    message.textContent = text;
+  }
+
+  document.getElementById("registerBtn").addEventListener("click", async () => {
+    const name = document.getElementById("name").value.trim();
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+
+    if (!name || !email || !password) {
+      showMessage("Remplis tous les champs.");
+      return;
+    }
+
+    try {
+      const result = await auth.createUserWithEmailAndPassword(email, password);
+
+      await db.collection("users").doc(result.user.uid).set({
+        name: name,
+        email: email,
+        role: "student",
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+
+      showMessage("Compte créé avec succès !");
+    } catch (error) {
+      showMessage("Erreur : " + error.message);
+    }
+  });
+
+  document.getElementById("loginBtn").addEventListener("click", async () => {
+    const email = document.getElementById("loginEmail").value.trim();
+    const password = document.getElementById("loginPassword").value;
+
+    try {
+      await auth.signInWithEmailAndPassword(email, password);
+      showMessage("Connexion réussie !");
+    } catch (error) {
+      showMessage("Erreur : " + error.message);
+    }
+  });
+
+  document.getElementById("logoutBtn").addEventListener("click", async () => {
+    await auth.signOut();
+    showMessage("Tu es déconnecté.");
+  });
+
+  auth.onAuthStateChanged(async (user) => {
+    const authSection = document.getElementById("auth");
+    const dashboard = document.getElementById("dashboard");
+
+    if (user) {
+      authSection.classList.add("hidden");
+      dashboard.classList.remove("hidden");
+
+      const doc = await db.collection("users").doc(user.uid).get();
+
+      document.getElementById("studentName").textContent =
+        doc.exists ? "Étudiant : " + doc.data().name : "Bienvenue !";
+    } else {
+      dashboard.classList.add("hidden");
+      authSection.classList.remove("hidden");
+    }
+  });
+</script>
+</body>
+  </html>
